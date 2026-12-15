@@ -197,10 +197,10 @@ let main args =
     let builder =
         WebApplication.CreateBuilder(WebApplicationOptions(Args = args, WebRootPath = "WebRoot"))
 
-    let vaultName = builder.Configuration["VaultName"]
+    let vaultName = builder.Configuration.GetRequiredSection(nameof(KeyVaultOptions)).Get<KeyVaultOptions>()
 
-    if not (String.IsNullOrWhiteSpace vaultName) then
-        builder.Configuration.AddAzureKeyVault(Uri($"https://{vaultName}.vault.azure.net/"), DefaultAzureCredential())
+    if not (String.IsNullOrWhiteSpace vaultName.ServiceVault) then
+        builder.Configuration.AddAzureKeyVault(Uri($"https://{vaultName.ServiceVault}.vault.azure.net/"), DefaultAzureCredential())
         |> ignore
 
     let root = CompositionRoot.compose builder.Configuration

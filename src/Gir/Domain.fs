@@ -5,6 +5,8 @@ type ClientConfig = { ClientId: string; ClientSecret: string }
 type PartnerShippingOptions = { FrontendBundleUrl: string }
     
 type PaymentWidgetOptions = { FrontendBundleUrl: string }
+
+type KeyVaultOptions = { ServiceVault: string }
     
 type CheckoutOptions =
     { PublicUrl: string
