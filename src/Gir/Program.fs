@@ -187,52 +187,28 @@ let configureServices (services: IServiceCollection) =
     services.AddMvc() |> ignore
 
     services.ConfigureApplicationCookie(Action<_> cookieOptions) |> ignore
-    
-let buildConfig () =
-    let env =
-        Environment.GetEnvironmentVariable("ENVIRONMENT")
-        |> Option.ofObj
-        |> Option.defaultValue "Development"
-    
-    Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", env)
-    
-    let builder = ConfigurationBuilder()
-                      .AddJsonFile("appsettings.json")
-                      .AddJsonFile($"appsettings.{env}.json")
-                      .AddEnvironmentVariables()
-                      .AddUserSecrets(Assembly.GetExecutingAssembly())
-    
-    let tempConfig = builder.Build()
-    let vaultName = tempConfig["VaultName"]
-    
-    if not (String.IsNullOrWhiteSpace(vaultName)) then
-        builder.AddAzureKeyVault(Uri($"https://{vaultName}.vault.azure.net/"), DefaultAzureCredential())
-        |> ignore
-    
-    builder.Build()
-    
+
 let configureLogging (builder: ILoggingBuilder) =
     builder.AddFilter(fun (logLevel: LogLevel) -> logLevel.Equals LogLevel.Error).AddConsole().AddDebug()
     |> ignore
 
 [<EntryPoint>]
-let main _ =
-    let cfg = buildConfig()
+let main args =
+    let builder =
+        WebApplication.CreateBuilder(WebApplicationOptions(Args = args, WebRootPath = "WebRoot"))
 
-    let root = CompositionRoot.compose cfg
+    let keyVaultOptions = builder.Configuration.GetRequiredSection(nameof(KeyVaultOptions)).Get<KeyVaultOptions>()
 
-    let contentRoot = Directory.GetCurrentDirectory()
-    let webRoot = Path.Combine(contentRoot, "WebRoot")
+    if not (String.IsNullOrWhiteSpace keyVaultOptions.ServiceVault) then
+        builder.Configuration.AddAzureKeyVault(Uri(keyVaultOptions.ServiceVault), DefaultAzureCredential())
+        |> ignore
 
-    WebHostBuilder()
-        .UseKestrel()
-        .UseContentRoot(contentRoot)
-        .UseIISIntegration()
-        .UseWebRoot(webRoot)
-        .Configure(Action<IApplicationBuilder>(configureApp root))
-        .ConfigureServices(configureServices)
-        .ConfigureLogging(configureLogging)
-        .Build()
-        .Run()
+    let root = CompositionRoot.compose builder.Configuration
 
+    configureServices builder.Services
+    configureLogging builder.Logging
+
+    let app = builder.Build()
+    configureApp root app
+    app.Run()
     0
