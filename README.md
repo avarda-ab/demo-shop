@@ -94,7 +94,7 @@ Please refer to articles [Getting started](https://docs.avarda.com/checkout-3/ge
 
 ### Keyvault
 
-**_NEW_** -> For testing and local developlment Azure Keyvault support can be added by filling `VaultName` of your keyvault in `appsettings.json`.
+**_NEW_** -> For testing and local developlment Azure Keyvault support can be added by filling `KeyVaultOptions:ServiceVault` with URL of your keyvault in `appsettings.json`, or set the `ServiceVault` to an empty string to skip KeyVault setup
 
 ### Local run
 
